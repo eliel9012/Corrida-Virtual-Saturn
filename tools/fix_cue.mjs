@@ -11,7 +11,12 @@ const targetAudio = path.join(saturnDir, '02-race.raw');
 
 const cue = fs.readFileSync(cuePath, 'utf8')
   .replaceAll('audio-tracks/02-race.raw', '02-race.raw');
-fs.writeFileSync(cuePath, cue);
+const temporaryCuePath = `${cuePath}.${process.pid}.tmp`;
+try {
+  fs.writeFileSync(temporaryCuePath, cue);
+  fs.renameSync(temporaryCuePath, cuePath);
+} finally {
+  fs.rmSync(temporaryCuePath, { force: true });
+}
 fs.copyFileSync(sourceAudio, targetAudio);
 console.log('Normalized CUE paths for strict emulators.');
-
