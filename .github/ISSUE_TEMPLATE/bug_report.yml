@@ -1,0 +1,70 @@
+name: Relatar bug
+description: Informe falha reproduzível no jogo, build ou ferramentas.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato. Não anexe BIOS, SDK proprietário ou conteúdo comercial.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: Descreva comportamento observado e esperado.
+      placeholder: O que aconteceu? O que deveria acontecer?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Como reproduzir
+      description: Liste passos mínimos, tela, carro e pista.
+      placeholder: |
+        1. Abra...
+        2. Selecione...
+        3. Observe...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Ambiente
+      options:
+        - Sega Saturn real
+        - Mednafen
+        - Outro emulador
+        - Build ou ferramentas
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão ou commit
+      placeholder: v0.1.0 ou SHA do commit
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Plataforma e região
+      description: Informe sistema operacional do emulador ou modelo/região do console.
+      placeholder: macOS 26 arm64 / Saturn NTSC-J
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs ou evidências
+      description: Cole trecho curto do erro ou arraste captura/vídeo sem material protegido.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verificações
+      options:
+        - label: Procurei issue existente sobre mesmo problema.
+          required: true
+        - label: Não incluí BIOS, SDK proprietário nem conteúdo comercial.
+          required: true

@@ -1,0 +1,52 @@
+name: Sugerir recurso
+description: Proponha melhoria compatível com limites do Sega Saturn.
+title: "[Recurso]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Explique valor para jogo e custo provável no hardware original.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+      description: Descreva recurso e experiência desejada.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivação
+      description: Qual problema ou oportunidade proposta resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: controls
+    attributes:
+      label: Controles e fluxo
+      description: Explique integração com controle digital e menus sem mouse ou toque.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Impacto no Saturn
+      description: Estime impacto em VDP1/VDP2, RAM, VRAM, CPU, CD ou áudio. Escreva "não sei" quando necessário.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+      description: Cite solução menor ou mais barata para hardware.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verificações
+      options:
+        - label: Procurei issue existente sobre mesma ideia.
+          required: true
+        - label: Proposta não exige BIOS, SDK proprietário nem conteúdo comercial no repositório.
+          required: true

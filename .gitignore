@@ -1,0 +1,11 @@
+build/
+saturn/build/
+saturn/cd/
+saturn/*.elf
+saturn/*.bin
+saturn/*.cue
+saturn/*.iso
+saturn/*.map
+saturn/audio-tracks/*.raw
+saturn/*.raw
+.DS_Store

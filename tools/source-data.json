@@ -1,0 +1,23 @@
+{
+  "cars": [
+    {"id":"falcon","name":"FALCON GT","color":"0xe94235","accent":"0xffd93d","acceleration":100,"maxSpeed":94,"handling":100,"driftGrip":155,"boost":100},
+    {"id":"vortex","name":"VORTEX R","color":"0x2a76b9","accent":"0xfff4d8","acceleration":88,"maxSpeed":103,"handling":84,"driftGrip":142,"boost":115},
+    {"id":"comet","name":"COMET 16V","color":"0xffd93d","accent":"0xe94235","acceleration":118,"maxSpeed":89,"handling":114,"driftGrip":172,"boost":90},
+    {"id":"phantom","name":"PHANTOM X","color":"0x8c4aa3","accent":"0x42e4df","acceleration":105,"maxSpeed":97,"handling":96,"driftGrip":118,"boost":105}
+  ],
+  "tracks": [
+    {
+      "id":"coast","name":"COSTA SOL","sky":"0x62c5d6","terrain":"0x79a84d","mountain":"0x4e7470",
+      "points":[[-18,0,-205],[92,3,-188],[174,8,-118],[158,3,-28],[205,12,62],[132,18,148],[28,9,171],[-75,4,151],[-174,14,96],[-202,6,6],[-154,2,-83],[-84,0,-122]]
+    },
+    {
+      "id":"alpine","name":"SERRA ALTA","sky":"0xa7d6dd","terrain":"0x647d56","mountain":"0x526b78",
+      "points":[[0,0,-210],[90,7,-190],[165,20,-125],[150,34,-40],[205,24,50],[130,42,150],[20,28,195],[-95,12,165],[-185,29,85],[-210,15,-20],[-145,5,-110],[-70,18,-150]]
+    },
+    {
+      "id":"canyon","name":"VALE RUBRO","sky":"0xef9a66","terrain":"0xa95235","mountain":"0x87443d",
+      "points":[[-30,0,-220],[105,20,-200],[195,38,-115],[170,7,-10],[220,30,95],[105,48,175],[-20,18,190],[-135,3,145],[-220,35,55],[-190,45,-65],[-120,12,-150]]
+    }
+  ]
+}
+

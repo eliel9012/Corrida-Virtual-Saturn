@@ -1,0 +1,93 @@
+name: Build Sega Saturn
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saturn-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Yaul / SH-2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      YAUL_IMAGE: ijacquez/yaul@sha256:b6d272204767cd0a734139dd3a2ab298ef5912fb7b7224b78e6d9fac1a7825a6
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+
+      - name: Bloquear BIOS versionada
+        shell: bash
+        run: |
+          set -euo pipefail
+          jp='dcfef4b99605f872b6c3b6d05c045385cdea3d1b702906a0ed930df7bcb7deac'
+          na_eu='96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f'
+          while IFS= read -r -d '' file; do
+            hash="$(sha256sum "$file" | cut -d ' ' -f 1)"
+            if [[ "$hash" == "$jp" || "$hash" == "$na_eu" ]]; then
+              printf 'ERRO: BIOS Sega Saturn versionada: %s\n' "$file" >&2
+              exit 1
+            fi
+          done < <(git ls-files -z)
+
+      - name: Preparar toolchain fixada
+        run: docker pull "$YAUL_IMAGE"
+
+      - name: Remover saídas anteriores
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf saturn/build build/release
+          rm -f saturn/corrida-virtual-saturn.cue
+          rm -f saturn/corrida-virtual-saturn.iso
+          rm -f saturn/02-race.raw
+          rm -f saturn/audio-tracks/02-race.raw
+
+      - name: Gerar e compilar
+        run: make build
+
+      - name: Validar
+        run: make check
+
+      - name: Montar artefato
+        shell: bash
+        run: |
+          set -euo pipefail
+          out='build/ci-artifact'
+          mkdir -p "$out"
+          cp saturn/corrida-virtual-saturn.cue "$out/"
+          cp saturn/corrida-virtual-saturn.iso "$out/"
+          cp saturn/02-race.raw "$out/"
+          cp saturn/build/corrida-virtual-saturn.elf "$out/"
+          cp README.md LICENSE "$out/"
+          (
+            cd "$out"
+            sha256sum \
+              corrida-virtual-saturn.cue \
+              corrida-virtual-saturn.iso \
+              02-race.raw \
+              corrida-virtual-saturn.elf \
+              > SHA256SUMS.txt
+          )
+
+      - name: Publicar CUE, ISO, CDDA e ELF
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Corrida-Virtual-Saturn-${{ github.sha }}
+          path: build/ci-artifact
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
