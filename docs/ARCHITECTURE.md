@@ -11,7 +11,7 @@ tools/source-data.json
         |
 generate_audio.mjs -----------> saturn/audio-tracks/02-race.raw
                                       |
-main.c + headers --> Yaul/GCC SH-2 --> ISO provisória
+*.c + headers   --> Yaul/GCC SH-2 --> ISO provisória
                                       |
 finalize_audio.mjs <------------------+
         |
@@ -20,7 +20,7 @@ saturn/generated/audio.h --> relink/ISO --> fix_cue.mjs --> CUE + ISO + CDDA
 
 ## Plataforma e build
 
-`saturn/Makefile` usa regras do Yaul para compilar `main.c`, gerar `IP.BIN`, criar ELF/binário SH-2 e montar imagem ISO/CUE. Metadados declaram título, data, periférico digital e regiões de destino.
+`saturn/Makefile` usa regras do Yaul para compilar os seis módulos C, gerar `IP.BIN`, criar ELF/binário SH-2 e montar imagem ISO/CUE. Metadados declaram título, data, periférico digital e regiões de destino.
 
 O Makefile raiz encapsula toolchain na imagem Docker fixada por SHA-256. O mount do repositório fica em `/work`; a compilação ocorre em `/work/saturn`. `--platform linux/amd64` mantém mesma toolchain em hosts Intel e Apple Silicon.
 
@@ -50,72 +50,71 @@ A faixa 1 contém dados MODE1/2048. A faixa 2 contém áudio PCM estéreo, 44,1 
 
 Potência de dois em `TRACK_SAMPLE_COUNT` permite wrap rápido por máscara durante projeção. Física usa progresso Q16; velocidade e deslocamento lateral usam Q8. Nenhum `float` participa do loop principal.
 
-## Estados do jogo
+## Módulos
+
+| Arquivo | Papel |
+| --- | --- |
+| `main.c` | telas, menus, controle, painel da corrida, laço principal |
+| `race.c` | regras puras: não chama vídeo nem som, compila também no computador |
+| `world.c` | câmera, estrada, cenário, carros |
+| `gfx.c` | listas do VDP1, plano de texto e céu do VDP2 |
+| `sound.c` | SCSP e faixa do CD |
+| `save.c` | backup RAM |
+
+## Estados
 
 ```text
-GAME_TITLE
-    -> GAME_SELECT
-    -> GAME_COUNTDOWN
-    -> GAME_RACING <-> GAME_PAUSED
-    -> GAME_FINISHED
-       |-> repetir corrida
-       `-> GAME_SELECT
+ST_COPYRIGHT -> ST_TITLE -> ST_CAR <-> ST_TRACK -> ST_COUNTDOWN -> ST_RACE <-> ST_PAUSE
+                                          ^                           |
+                                          +------- ST_RESULT <--------+
 ```
 
-Entrada vem do controle digital SMPC na porta 1. Interrupção de VBlank solicita INTBACK; loop principal processa periférico, atualiza estado, cria lista VDP1, escreve HUD e sincroniza VDP1/VDP2.
+## Tempo
+
+A interrupção de VBlank só conta campos de TV e pede o controle ao SMPC. A cada quadro desenhado, o laço principal roda `race_tick()` tantas vezes quantos passos de 1/60 s tiverem passado (em PAL, 60 passos para cada 50 campos). Corrida, contagem e cronômetro têm o mesmo ritmo a 30 ou a 20 quadros por segundo. Depois de uma parada longa, no máximo oito passos são recuperados.
 
 ## Simulação
 
-`player_t` guarda progresso, velocidade, faixa lateral, nitro, volta, tempo, posição e flags de condução. A especificação do carro define aceleração, velocidade máxima, direção, aderência de drift e capacidade de nitro.
+Progresso em amostras da pista (Q16), velocidade e posição lateral em Q8; sem `float`.
 
-Fluxo por frame em corrida:
+1. Direção, acelerador, freio, derrapagem e nitro mudam velocidade e posição lateral.
+2. A curva empurra o carro para fora com o quadrado da velocidade. O que passa de um terço do grip vira perda de velocidade, bem menor numa derrapagem.
+3. Rivais têm velocidade própria, freiam em curva, desviam de quem está à frente e recebem ajuste pequeno pela distância ao jogador.
+4. Vácuo e colisões usam distância longitudinal e lateral.
 
-1. Lê direção, acelerador, freio, drift, nitro e recuperação.
-2. Atualiza velocidade e posição lateral em ponto fixo.
-3. Aplica limite fora da pista.
-4. Avança progresso e detecta cruzamento da linha de chegada.
-5. Atualiza cinco rivais com velocidades-alvo e rubber band moderado.
-6. Detecta vácuo e colisões por distância longitudinal/lateral.
-7. Calcula posição e timers.
-8. Mantém loop da faixa CDDA.
+A dificuldade foi ajustada com `race.c` compilado no computador e motoristas simulados de quatro níveis nas doze combinações de pista e carro: quem só acelera chega em sexto; quem dirige bem e usa nitro quase sempre vence.
 
-IA não executa busca geométrica. Cada rival segue amostras da pista, tem faixa lateral fixa e velocidade-alvo ajustada pela distância ao jogador. Escolha reduz custo e mantém comportamento determinístico.
+## Vídeo
 
-## Renderização
+Resolução de 320×224, sem entrelaçamento.
 
-Resolução lógica: 320×224, sem entrelaçamento.
+- **Câmera:** segue a curva da pista, calculada uma vez por quadro.
+- **Estrada:** 46 fatias, curtas perto e longas longe, sempre nas mesmas amostras para não tremer. Cada ponto usa uma divisão, feita pelo divisor de hardware do SH-2. A fatia que cruza a câmera e a que cruza a base da tela são cortadas, pois o VDP1 gasta tempo também com pixels invisíveis.
+- **Ordem:** do fundo para a frente; cenário e rivais entram junto da fatia em que estão, e morros os escondem.
+- **Carros:** 30 faces em cor chapada, com descarte das faces de trás e ordenação por profundidade. Ao longe viram três blocos.
+- **Paralelo:** o VDP1 desenha um quadro enquanto o SH-2 monta o próximo, em duas listas de comandos. A troca só ocorre com o desenho pronto, então o quadro nunca aparece pela metade.
+- **VDP2:** NBG0 é um bitmap de 256 cores com os textos, com prioridade sobre o VDP1. Só as linhas alteradas são copiadas por DMA. A tela de fundo guarda uma cor por linha: céu em degradê sem custo de desenho.
 
-VDP1 recebe até 420 comandos por frame:
+## Som
 
-- system clip e local coordinates;
-- céu, terreno e montanhas como polígonos planos;
-- 62 segmentos visíveis da estrada, amostrados de dois em dois;
-- zebras, asfalto e linha central em quads;
-- rivais com escala por profundidade;
-- carros low-poly compostos por polígonos RGB1555;
-- mesh polygons para sombras e chamas de nitro.
+O 68000 fica desligado. O SH-2 escreve três ondas curtas na RAM de som (motor, ruído e bipe) e controla altura e volume de cada canal do SCSP. A música é a faixa 2 do CD, em repetição pelo próprio CD Block.
 
-Projeção usa câmera atrás/acima da amostra atual. Tangente e normal pré-calculadas transformam coordenadas mundo para view space. Pontos atrás da câmera e rivais distantes são descartados.
+## Recordes
 
-VDP2 fornece cor de fundo e camada `dbgio` para menus/HUD. VDP1 tem prioridade de sprite 6. Ordem de emissão funciona como painter simplificado; estrada é desenhada do segmento distante para o próximo.
+Arquivo `CORRIDAVIRT` na memória interna, pela biblioteca de backup da BIOS. O jogo nunca formata a memória. Sem memória, ou com ela cheia, os recordes valem até desligar.
 
-## Memória e limites
+## Limites
 
-- `MAX_COMMANDS = 420`: lista VDP1 tem limite rígido; adição excedente é ignorada.
-- `VISIBLE_SEGMENTS = 62`: controla custo da estrada.
-- Três pistas usam 256 pontos quantizados cada.
-- Carros são geometria procedural; nenhuma textura externa ocupa VRAM.
-- Tabelas geradas permanecem somente leitura.
-- SH-2 escravo não é usado no protótipo.
-
-O frame chama sincronização completa de VDP1 e VDP2. Antes de aumentar detalhe, medir no Mednafen e em hardware real: tempo de frame, quantidade de comandos, overdraw e stalls do CD Block.
+- `MAX_COMMANDS = 800` por quadro; o que passar disso é ignorado.
+- Três pistas de 256 pontos cada.
+- O SH-2 escravo não é usado.
 
 ## Reprodutibilidade
 
 Fontes determinísticas:
 
 - JSON versionado;
-- scripts Node sem dependências npm;
+- scripts Node e Python sem dependências externas;
 - geração de ruído usa fórmula inteira por índice, sem `Math.random()`;
 - imagem Yaul fixada por digest;
 - CI fixa revisões das GitHub Actions;
@@ -123,11 +122,7 @@ Fontes determinísticas:
 
 Entradas externas proibidas na CI: BIOS, SDK Sega proprietário, ROM comercial e arquivos de usuário. BIOS participa somente da execução local no emulador, nunca do build.
 
-## Extensões previstas
+## Próximos passos
 
-- Perfil de frame e contagem máxima real de comandos VDP1.
-- Testes em Saturn NTSC real e ajuste PAL baseado em tempo.
-- Migração de cenários estáticos para planos VDP2 quando trouxer ganho mensurável.
-- Áudio de motor via SCSP, mantendo CDDA para música.
-- Backup RAM para melhores tempos.
-- Uso do SH-2 escravo somente após perfil provar gargalo paralelizável.
+- Medir quadros por segundo e contenção de barramento em Saturn real, NTSC e PAL.
+- Usar o SH-2 escravo só se a medição mostrar gargalo de CPU.

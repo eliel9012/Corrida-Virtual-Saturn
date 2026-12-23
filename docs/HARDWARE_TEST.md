@@ -48,18 +48,20 @@ make run
 
 Checklist:
 
-- copyright aparece primeiro: `@ Copyright Eliel Felipe Junior 2026`;
+- copyright aparece primeiro: `© Eliel 2026`;
 - logo aparece depois, sem corrupção de cor ou geometria;
-- Start/C pula splash e abre título;
+- Start/C pula a abertura; `APERTE START` pisca no título;
 - menus funcionam sem mouse;
 - seletor mostra quatro carros e três pistas;
-- contagem `3, 2, 1, VAI` tem ritmo curto e não bloqueia aceleração depois de `VAI`;
+- contagem `3, 2, 1, JÁ!` dura 2,5 segundos;
 - corrida inicia, completa três voltas e mostra resultado;
 - cinco rivais aparecem e posição muda;
 - três pistas carregam; morros não causam buracos persistentes na estrada;
 - drift, nitro, vácuo, off-road, colisão e recuperação funcionam;
 - faixa CDDA começa na corrida, permanece audível e reinicia sem silêncio longo;
-- pause/resume não quebra música, cronômetro ou controle.
+- pausar e continuar não quebra música, cronômetro ou controle;
+- motor, pneus e bipes são audíveis por baixo da música;
+- recorde aparece na escolha da pista e continua lá depois de desligar o console.
 
 Mapeamento esperado:
 
@@ -106,6 +108,8 @@ Executar corrida completa em cada pista e região disponível.
 | Controle digital e pause | ☐ | ☐ | ☐ |
 | CDDA: início, loop e volume | ☐ | ☐ | ☐ |
 | Resultado e reinício | ☐ | ☐ | ☐ |
+| Motor, pneus e bipes no SCSP | ☐ | ☐ | ☐ |
+| Recordes depois de desligar | ☐ | ☐ | ☐ |
 
 Checklist de desempenho:
 

@@ -10,13 +10,13 @@ BUILTIN_ASSETS= \
 	assets/LOGO.TEX;asset_logo_tex
 
 SH_PROGRAM:= corrida-virtual-saturn
-SH_SRCS:= main.c
+SH_SRCS:= main.c gfx.c world.c race.c sound.c save.c
 
-SH_CFLAGS+= -O2 -I. -Igenerated -Wall -Wextra
+SH_CFLAGS+= -O2 -I. -Igenerated -Wall -Wextra $(EXTRA)
 SH_LDFLAGS+=
 
 IP_VERSION:= V1.000
-IP_RELEASE_DATE:= 20260811
+IP_RELEASE_DATE:= 20261223
 IP_AREAS:= JTUBKAEL
 IP_PERIPHERALS:= J
 IP_TITLE:= CORRIDA VIRTUAL SATURN

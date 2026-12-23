@@ -9,3 +9,4 @@ saturn/*.map
 saturn/audio-tracks/*.raw
 saturn/*.raw
 .DS_Store
+saturn/core

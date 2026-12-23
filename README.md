@@ -2,18 +2,28 @@
 
 ![Logo Corrida Virtual Saturn](assets/corrida-virtual-logo.png)
 
-Jogo de corrida low-poly nativo para Sega Saturn, inspirado na linguagem visual dos arcades de 1994. O projeto usa C e [Yaul](https://github.com/yaul-org/libyaul); não depende de JavaScript ou Three.js no console.
+Jogo de corrida low-poly nativo para Sega Saturn, inspirado nos arcades de 1994. Feito em C com [Yaul](https://github.com/yaul-org/libyaul), sem JavaScript nem Three.js no console.
 
-Estado atual: protótipo jogável. Compila uma imagem de CD com três pistas, quatro carros, cinco rivais, morros, seleção de conteúdo, drift, nitro, vácuo, colisões, voltas e música CDDA.
+| Costa Sol | Serra Alta |
+| --- | --- |
+| ![Largada na Costa Sol](screenshots/costa-sol.png) | ![Nitro na Serra Alta](screenshots/serra-alta.png) |
+| **Vale Rubro** | **Resultado** |
+| ![Curva no Vale Rubro](screenshots/vale-rubro.png) | ![Tela de vitória com recorde](screenshots/resultado.png) |
 
-A sequência de abertura exibe primeiro:
+| Título | Carro | Pista |
+| --- | --- | --- |
+| ![Tela de título](screenshots/titulo.png) | ![Escolha do carro](screenshots/carro.png) | ![Escolha da pista](screenshots/pista.png) |
 
-```text
-@ Copyright
-Eliel Felipe Junior 2026
-```
+Três pistas com morros, quatro carros, cinco rivais e três voltas. As telas acima são capturas do Mednafen, sem retoque.
 
-Depois, apresenta a logo oficial acima e segue para tela inicial.
+## Como se joga
+
+- **Curva puxa para fora.** Quanto mais rápido, mais força: vire contra ela, solte o acelerador ou derrape.
+- **Derrapagem** (A + direção) segura o carro na curva fechada, perde menos velocidade e enche o nitro.
+- **Vácuo:** cole atrás de um rival para ganhar velocidade e nitro.
+- **Nitro** (X + C) rende mais nas retas. A largada é com um terço do tanque, no fim do grid.
+- **Grama** freia até perto de 100 km/h.
+- **Recordes** de corrida e de volta, por pista, ficam na memória interna do Saturn. O recorde de corrida só conta com vitória.
 
 > Este repositório não contém BIOS, SDK proprietário da Sega nem conteúdo extraído de jogos comerciais.
 
@@ -79,32 +89,40 @@ Saída: `build/Corrida-Virtual-Saturn.zip`.
 | Navegar/direção | D-pad | Setas |
 | Confirmar/acelerar | C | `W` |
 | Voltar/frear | B | `S` |
-| Drift | A + direção | Espaço + setas |
+| Derrapar | A + direção | Espaço + setas |
 | Nitro | X + C | Shift + `W` |
-| Recuperar para centro | Y | `R` |
-| Iniciar/pausar | Start | Enter |
+| Voltar à pista, devagar | Y | `R` |
+| Confirmar/pausar | Start | Enter |
 
 Todos os menus funcionam via controle digital. Mouse, clique e toque não são usados. Mapeamentos do Mednafen podem variar conforme a configuração local; pressione `Alt+Shift+1` para reconfigurar a porta 1.
 
 ## Conteúdo
 
-- Carros: Falcon GT, Vortex R, Comet 16V e Phantom X.
-- Pistas: Costa Sol, Serra Alta e Vale Rubro.
-- Corrida: três voltas contra cinco rivais.
-- Vídeo: 320×224, polígonos VDP1, fundo/texto VDP2, cores RGB1555 e sincronização por VBlank.
-- Áudio: faixa PCM estéreo 44,1 kHz convertida em CDDA durante o build.
-- Abertura: copyright autoral seguido por logo bitmap RGB1555 antes do título.
+- **Carros:** Falcon GT (equilibrado), Vortex R (veloz, direção pesada), Comet 16V (arranca e vira bem, menos final) e Phantom X (bom de tudo, pouco grip na derrapagem).
+- **Pistas:** Costa Sol (mar e palmeiras), Serra Alta (pinheiros e picos nevados) e Vale Rubro (deserto ao entardecer).
+- **Vídeo:** 320×224, cenário, estrada e carros em polígonos do VDP1; textos num plano bitmap do VDP2; céu em degradê, uma cor por linha. Cerca de 30 quadros por segundo no emulador.
+- **Tempo:** as regras andam em passos fixos de 1/60 s. Quadro lento não deixa a corrida lenta, e o ritmo é o mesmo em NTSC e PAL.
+- **Som:** motor com quatro marchas, pneus e bipes direto no SCSP; música original de quase um minuto em CDDA, sintetizada durante o build.
+- **TV de tubo:** textos com contorno e hastes de 2 pixels, dentro da área segura.
 
 ## Estrutura
 
 ```text
-saturn/main.c                 jogo, física, IA, estados e render
+saturn/main.c                 telas, menus, controle e painel da corrida
+saturn/race.c                 regras: física, rivais, colisões e voltas
+saturn/world.c                câmera, estrada, cenário e carros em 3D
+saturn/gfx.c                  VDP1, plano de texto e céu do VDP2
+saturn/sound.c                motor, pneus e bipes no SCSP; música do CD
+saturn/save.c                 recordes na backup RAM
 saturn/Makefile               metadados do CD e regras Yaul
 saturn/generated/             headers gerados; não editar manualmente
 tools/source-data.json        fonte de carros, pistas e paletas
 tools/export_tracks.mjs       amostragem Catmull-Rom e exportação C
 tools/export_logo.mjs         conversão PNG para textura RGB1555
-tools/generate_audio.mjs      geração determinística da faixa CDDA
+tools/font.txt                fonte desenhada para o jogo
+tools/gen_font.py             converte a fonte para C
+tools/generate_audio.mjs      composição e síntese da música em CDDA
+tools/emu_test.py             joga um roteiro no Mednafen e salva imagens
 tools/finalize_audio.mjs      cálculo de FAD/setores do áudio
 tools/fix_cue.mjs             normalização do CUE para emuladores estritos
 scripts/build.sh              build reproduzível completo
@@ -127,25 +145,29 @@ make check
 
 Não edite `saturn/generated/tracks.h` ou `saturn/generated/audio.h` diretamente. Mudanças no pipeline devem manter geração determinística e build limpo na CI.
 
+Para testar sem jogar, `tools/emu_test.py` compila uma cópia do jogo com o controle roteirizado, grava o Mednafen e salva uma imagem por segundo. O símbolo `@` liga um piloto automático que corre a prova inteira:
+
+```sh
+tools/emu_test.py teste "150:- 6:S 40:- 6:C 60:- 6:C 9000:@" 100 --firmware PASTA_DA_SUA_BIOS
+```
+
 Limitações atuais:
 
-- Suporte apenas ao controle digital da porta 1.
-- Física e IA simplificadas; um único SH-2 é usado.
-- Sem salvamento em backup RAM.
-- Desempenho e áudio ainda precisam de validação final em hardware real.
-- Build cria região compatível ampla; timestep ajusta automaticamente entre NTSC 60 Hz e PAL 50 Hz.
+- Só o controle digital da porta 1.
+- Um único SH-2 é usado.
+- Desempenho, som e gravação ainda não foram testados em console real.
 
 ## Status dos testes
 
 | Alvo | Status |
 | --- | --- |
-| Build reproduzível Yaul/SH-2 | Passou localmente em 11/08/2026 |
-| `make check`: dados, logo, ELF, ISO9660, CUE e CDDA | Passou localmente em 11/08/2026 |
-| Mednafen | Abertura, título e jogo inicializados |
-| Sega Saturn NTSC real | Pendente |
-| Sega Saturn PAL real | Pendente |
+| Build Yaul/SH-2 e `make check` | Passou em 23/12/2026 |
+| Mednafen: três pistas até o resultado, quatro carros, pausa, recomeço, saída | Passou em 23/12/2026 |
+| Mednafen: recordes lidos depois de religar | Passou em 23/12/2026 |
+| Mednafen: região PAL, 50 Hz | Menus e começo da corrida |
+| Sega Saturn real, NTSC ou PAL | Pendente |
 
-Resultado em emulador não garante desempenho ou compatibilidade em console físico. Testes de hardware devem registrar console, método de carga, região e comportamento observado.
+Emulador não garante desempenho nem compatibilidade no console. O roteiro para o teste real está em [docs/HARDWARE_TEST.md](docs/HARDWARE_TEST.md).
 
 ## CI e reprodutibilidade
 
@@ -157,4 +179,4 @@ Reprodutibilidade cobre toolchain e entradas. Bytes finais podem mudar quando im
 
 [MIT](LICENSE). Yaul e demais ferramentas mantêm suas próprias licenças.
 
-Copyright © 2026 Eliel Felipe Junior.
+© Eliel 2026
